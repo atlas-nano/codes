@@ -1,0 +1,5 @@
+# the default drops the 200 site-parent W-edges (both gself types 1 4); one NOTE; the component census keeps benzene only.
+# EXPECT_NOWARN: samqeq: etaloc gselfedges
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc gselfedges off (default): 200 same-molecule pair(s) of gself-folded (conductor) types with an UNBONDED member are NOT W-edges (DISTANCE edges)
+# EXPECT_LOG: samqeq: NOTE etaloc exclude = COMPONENT (default): 1 finite molecule(s) (12 atoms)
+include body.inc

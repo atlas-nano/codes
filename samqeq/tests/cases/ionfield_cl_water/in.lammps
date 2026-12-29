@@ -1,7 +1,8 @@
-# ionfield_cl_water: ONE SPC-FQ water in the solve group + ONE FIXED Cl- (type 3, q=-1) OUTSIDE the group.
-# Exercises the `ionfield` pass (fix_qeq_sam_lr.cpp add_fixed_charge_field(false)) with a REAL non-group
-# source: real-space shielded field + reciprocal compute_vector(invert_source) + the RHS fold. It is the only
-# case with a charged atom outside its solve group. Control (not a golden): `fix_modify chg ionfield off`
+# ionfield_cl_water (golden): ONE SPC-FQ water in the solve group + ONE FIXED Cl- (type 3, q=-1)
+# OUTSIDE the group. Exercises the `ionfield` pass (fix_qeq_sam_lr.cpp add_fixed_charge_field(false)) with a
+# REAL non-group source: real-space shielded field + reciprocal compute_vector(invert_source) + the RHS fold.
+# Every other golden has NO charged atom outside its solve group, so
+# without this case the pass itself is untested by the suite. Control (not a golden): `fix_modify chg ionfield off`
 # gives the ion-blind lone-water charges (O -0.668091), within ~4e-5 of spcfq_gas_ewald -- not exact, because PPPM's
 # automatic g_ewald changes with the extra charge. The pass moves O by 0.075 e and polarizes H 0.506/0.237.
 units           metal
@@ -28,13 +29,13 @@ pair_coeff      1 3 lj/cut 0.0 1.0
 pair_coeff      2 3 lj/cut 0.0 1.0
 pair_coeff      3 3 lj/cut 0.0 1.0
 pair_coeff      * * coul/long
-# coul/shield/intra: one line per type pair, gamma_ij = sqrt(gamma_i*gamma_j) from spcfq_cl.param col 4 (= the solve)
-pair_coeff      1 1 coul/shield/intra 1.11
-pair_coeff      1 2 coul/shield/intra 1.11
-pair_coeff      1 3 coul/shield/intra 1.33266649991661
-pair_coeff      2 2 coul/shield/intra 1.11
-pair_coeff      2 3 coul/shield/intra 1.33266649991661
-pair_coeff      3 3 coul/shield/intra 1.6
+# coul/shield/intra: 6 explicit pairs, gamma_ij = sqrt(gamma_i*gamma_j) from spcfq_cl.param col 4 (= the solve).
+pair_coeff 1 1 coul/shield/intra 1.11
+pair_coeff 1 2 coul/shield/intra 1.11
+pair_coeff 1 3 coul/shield/intra 1.33266649991661
+pair_coeff 2 2 coul/shield/intra 1.11
+pair_coeff 2 3 coul/shield/intra 1.33266649991661
+pair_coeff 3 3 coul/shield/intra 1.6
 kspace_style    pppm/samqeq 1.0e-6
 neighbor        2.0 bin
 compute         dip fq dipole/samqeq

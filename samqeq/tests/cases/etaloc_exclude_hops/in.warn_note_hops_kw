@@ -1,0 +1,6 @@
+# `etaloc exclude hops`: the HOPS note, no COMPONENT note.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc exclude = HOPS (requested): hops 1..3 of the W-edge graph are dropped
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc exclude = COMPONENT (default): 
+variable EXCL index hops
+include body.inc

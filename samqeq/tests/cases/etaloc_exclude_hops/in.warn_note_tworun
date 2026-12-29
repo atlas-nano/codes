@@ -1,0 +1,5 @@
+# two runs: one NOTE per run.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 2 samqeq: NOTE etaloc exclude = COMPONENT (default): 
+variable NRUN index 2
+include body.inc

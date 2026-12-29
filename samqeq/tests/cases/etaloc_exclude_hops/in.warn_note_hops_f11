@@ -1,0 +1,6 @@
+# explicit param header field 11 (= 3): HOPS by the field-11 rule.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc exclude = HOPS (param header field 11 given explicitly): hops 1..3
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc exclude = COMPONENT (default): 
+variable PAR index grbz_rloc12_h3.param
+include body.inc

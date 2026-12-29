@@ -1,17 +1,24 @@
-# EW3DC (Yeh-Berkowitz) slab correction: SPC-FQ water SLAB under
+# EW3DC (Yeh-Berkowitz) slab-correction regression: SPC-FQ water SLAB under
 # boundary p p f + kspace_modify slab 3.0, solved with the self-contained
-# long-range path (kspace_style pppm/samqeq, lr_ewald=2). This pins BOTH
+# long-range path (kspace_style pppm/samqeq, lr_ewald=2). This pins BOTH new
 # slab code paths: (a) the analytic dipole term PPPMSamqeq::compute_vector adds
 # to the charge-solve potential, and (b) the inherited PPPM::slabcorr() force/
 # energy correction exercised by the 10 NVE steps (starting from zero
 # velocities, so the trajectory is pure force integration -- any solve<->force
-# inconsistency moves the final charges/PE).
+# inconsistency moves the final charges/PE). Before this feature the deck
+# errored out at init: "pppm/samqeq does not support kspace_modify slab".
 units           metal
 atom_style      full
 boundary        p p f
 lattice         sc 3.1
 region          box block 0 4 0 4 0 4
-create_box      2 box
+create_box      2 box bond/types 1 angle/types 1 extra/bond/per/atom 2 extra/angle/per/atom 1 extra/special/per/atom 2
+# rigid SPC-FQ water (SHAKE)
+bond_style      zero
+bond_coeff      1 1.0
+angle_style     zero
+angle_coeff     1 109.47
+special_bonds   lj/coul 1.0 1.0 1.0   # keep all intramolecular pairs (shield/intra needs them)
 # atoms only in the central z band -> vacuum gap at both f faces (slab geometry)
 region          slabr block 0 4 0 4 0.6 3.4
 mass            1 15.9994
@@ -33,6 +40,7 @@ neighbor        2.0 bin
 fix             chg fq qeq/sam 1 0.0 10.0 1.0e-5 spcfq_expt.param
 timestep        0.0005
 fix             mdnve all nve
+fix             shk all shake 1.0e-10 100 0 b 1 a 1   # rigid SPC-FQ water (SHAKE)
 thermo          5
 run             10
 variable        peval equal pe

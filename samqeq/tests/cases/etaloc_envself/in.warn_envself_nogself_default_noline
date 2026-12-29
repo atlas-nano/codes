@@ -1,0 +1,5 @@
+# LIVE control: no gself, no keyword (default `envself solve`) => no new log text (D = eta0 on every type).
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc envself
+variable GSELF string 0
+include body.inc

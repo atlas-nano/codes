@@ -22,13 +22,15 @@
    Algorithmic Techniques", Parallel Computing, in press.
 -------------------------------------------------------------------------*/
 
-// samQEq self-contained ACKS2/QEq base, derived from REAXFF/fix_qeq_reaxff so that
-// samQEq does not depend on the REAXFF package. This is a
+// samQEq self-contained ACKS2/QEq base, ported from REAXFF/fix_qeq_reaxff to drop
+// the REAXFF-package dependency. This is a
 // BASE CLASS ONLY — no FixStyle registration (not a user-facing fix style).
 #ifndef LMP_FIX_QEQ_BASE_SAM_H
 #define LMP_FIX_QEQ_BASE_SAM_H
 
 #include "fix.h"
+
+#include <string>
 
 namespace LAMMPS_NS {
 
@@ -42,6 +44,7 @@ class FixQEqBaseSam : public Fix {
   void init_list(int, class NeighList *) override;
   virtual void init_storage();
   void setup_pre_force(int) override;
+  void pre_force(int) override;
 
   void setup_pre_force_respa(int, int) override;
   void pre_force_respa(int, int, int) override;
@@ -58,6 +61,7 @@ class FixQEqBaseSam : public Fix {
   int n_cap, nmax, m_cap;
   int pack_flag;
   int nlevels_respa;
+  int matrix_free;     // kokkos backend; whether or not to use the matrix-free form
   class NeighList *list;
   class FixEfield *efield;
   int *ilist, *jlist, *numneigh, **firstneigh;
@@ -70,8 +74,8 @@ class FixQEqBaseSam : public Fix {
   // samQEq are written eV-ANCHORED (as if units metal); ev_scale converts them to the deck's actual
   // energy units at point of use. Charge (e), Angstrom, and fs/ps constants are NEVER touched by this.
   // Set ONCE in the FixQEqBaseSam ctor (update->unit_style is valid there -- the `units` command
-  // precedes every fix). 1.0 in metal, where every `x*ev_scale` / `x/sqrt(ev_scale)` below is an exact
-  // x*1.0 / x/1.0 (IEEE754-exact).
+  // precedes every fix). 1.0 in metal (byte-identical: every `x*ev_scale` / `x/sqrt(ev_scale)` below is
+  // then an exact x*1.0 / x/1.0, IEEE754-exact, so the 23-case metal suite is untouched).
   double ev_scale;
 
   double *chi, *eta, *gamma;    // qeq parameters
@@ -84,19 +88,28 @@ class FixQEqBaseSam : public Fix {
   int nprev;
 
   // ---- ASPC q-direct predictor-corrector (opt-in) ----
-  // Default aspc_on=0 => exact Born-Oppenheimer path.
+  // Opt-in: default aspc_on=0 => exact Born-Oppenheimer path (bit-suite unchanged).
   // When on: predict q from history (time-reversible Kolafa coeffs), n_corr projected-CG corrector iters,
-  // omega-damped mix; the corrector acts on q DIRECTLY (constrained), NOT the s/t split (the s/t
-  // cancellation amplifies under-convergence). q_hist is NON-migrating: reset on neighbor
-  // rebuild (local indices stay valid within a reneighbor interval). Aim: fewer matvecs at BO-quality NVE.
+  // omega-damped mix; the corrector acts on q DIRECTLY (constrained), NOT the s/t split (the prototype showed
+  // the s/t cancellation amplifies under-convergence -> garbage). q_hist is NON-migrating: reset on neighbor
+  // rebuild (local indices stay valid within a reneighbor interval). Targets 8-13x fewer matvecs at BO-quality NVE.
   int aspc_on;          // 0 = BO (default), 1 = ASPC
   int aspc_ncorr;       // corrector projected-CG iterations per solve
   int aspc_korder;      // predictor order k (history length = k+2)
   int aspc_nhist;       // = k+2
   int aspc_have;        // # valid history entries (reset on neighbor rebuild)
   bigint aspc_build;    // neighbor->ncalls at last solve (rebuild detector)
-  bigint aspc_naccept;  // diag: cumulative corrector ACCEPTS (commit path) -- SOLVER-DIAG acc/rej
-  bigint aspc_nreject;  // diag: cumulative corrector REJECTS (fell through to the full BO solve)
+  bigint aspc_naccept;  // cumulative corrector ACCEPTS (commit path) -- SOLVER-DIAG acc/rej
+  bigint aspc_nreject;  // cumulative corrector REJECTS (fell through to the full BO solve)
+  // ACCEPTED-corrector residual, reported separately (on some runs every DIAG-step corrector is a
+  // reject, so the accepted-step residual cannot otherwise be read). Plain scalars (Kokkos copies the fix); reset with the counters.
+  double aspc_acc_last;        // rresid of the last ACCEPTED corrector (< 0 = none yet)
+  bigint aspc_acc_last_step;   // timestep it was accepted at
+  double aspc_acc_max;         // running max of accepted rresid
+  bigint aspc_dsnap_step, aspc_dsnap_acc, aspc_dsnap_rej;   // counters at the first DIAG print of the latest DIAG step
+  bigint aspc_dprev_acc, aspc_dprev_rej;                     // counters at the previous DIAG step (the "since" baseline)
+  void aspc_note_accept(double rresid);       // record an accepted corrector
+  std::string aspc_diag_tail();               // " acc_last=R@S acc_max=M acc/rej_since=a/r" (shared by every DIAG line)
   double aspc_omega;    // corrector damping = (k+2)/(2k+3)
   double aspc_rtol;     // accept the capped corrector only if its rel-residual < aspc_rtol (else fall to BO).
                         // Gates on solve QUALITY, not just max|q|.
@@ -126,7 +139,7 @@ class FixQEqBaseSam : public Fix {
   int imax, maxwarn;
 
   char *pertype_option;    // argument to determine how per-type info is obtained
-  virtual void pertype_parameters(char *) = 0;   // FixQEqSam supplies the parameter-file reader
+  virtual void pertype_parameters(char *);
   void init_shielding();
   void init_taper();
   virtual void allocate_storage();
@@ -137,19 +150,25 @@ class FixQEqBaseSam : public Fix {
   void reallocate_matrix();
   void ensure_matrix_capacity();   // grow H from the CURRENT neighbour list (see .cpp)
 
-  virtual void init_matvec() = 0;
+  virtual void init_matvec();
   void init_H();
   virtual void compute_H();
   double calculate_H(double, double);
-  // calc_Hval(r,ti,tj): per-type-pair hook for compute_H's H.val (used by `shield slater` -- see
-  // FixQEqSam::calc_Hval, fix_qeq_sam.cpp). Default = the inline shld/calculate_H lookup (used by
-  // every class that doesn't override it, and by FixQEqSam itself whenever shield_gauss != SHIELD_SLATER).
-  // Only compute_H routes through this hook; calculate_H's own callers, incl. the kokkos host helpers,
-  // call it directly.
+  // calc_Hval(r,ti,tj): per-type-pair hook for compute_H's H.val (added for `shield slater` -- see
+  // FixQEqSam::calc_Hval, fix_qeq_sam.cpp). Default = the ORIGINAL inline shld/calculate_H lookup
+  // (byte-identical for every class that doesn't override it, and for FixQEqSam itself whenever
+  // shield_gauss != SHIELD_SLATER). Only compute_H's ONE call site was changed to route through this
+  // (calculate_H's own signature/callers, incl. the kokkos host helpers, are UNTOUCHED).
   virtual double calc_Hval(double r, int ti, int tj);
-  virtual void calculate_Q() = 0;
+  virtual void calculate_Q();
 
-  // ASPC: coefficient setup (the predictor-corrector itself runs in FixQEqSam::qeq_solve)
+  virtual int CG(double *, double *);
+  virtual void sparse_matvec(sparse_matrix *, double *, double *);
+
+  // ASPC: driver, constrained projected-CG, mean-zero projection, coefficient setup
+  virtual void aspc_solve();
+  int CG_qdirect(double *x, double *b, int maxit, int pflag);
+  void project_zero(double *v);
   void aspc_setup();
 
   int pack_forward_comm(int, int *, double *, int, int *) override;
@@ -171,6 +190,8 @@ class FixQEqBaseSam : public Fix {
 
   virtual void get_chi_field();
 
+  // dual CG support
+  int dual_enabled;            // 0: Original, separate s & t optimization; 1: dual optimization
   int matvecs_s, matvecs_t;    // Iteration count for each system
 };
 

@@ -1,0 +1,28 @@
+# Bit-test: the SAME gated CT case as `da_gated_ewald`, but with `fix_modify chg aspc 2`.
+# REGRESSION GUARD for the bug: FixACKS2Sam::pre_force's ASPC branch used to cap the solver at
+# aspc_ncorr iterations on the indefinite KKT saddle and COMMIT the omega-mixed result unconditionally,
+# so asking for ASPC on a gated deck silently corrupted the charges (measured elsewhere: q_total -190.9 e
+# on a box whose true total is -1 e). There was NO test covering ASPC on the saddle -- the existing
+# `aspc_corrector` case is lr_ewald=2, i.e. the projected-CG path, which was never broken.
+# The golden here is da_gated_ewald's OWN golden, unchanged: ASPC is now refused on the saddle
+# (aspc_setup()'s documented exclusion, enforced in), so this must reproduce the exact BO result
+# bit-for-bit. Pre-fix it committed w*(2-iteration BiCGStab from a cold predictor) and did not.
+units metal
+atom_style full
+boundary p p p
+read_data data.dacryst
+pair_style hybrid/overlay lj/cut 10.0 coul/long 10.0 coul/shield/intra 5.0 all
+pair_coeff 1 1 lj/cut 0.001 3.0
+pair_coeff 1 2 lj/cut 0.001 3.0
+pair_coeff 2 2 lj/cut 0.001 3.0
+pair_coeff * * coul/long
+pair_coeff * * coul/shield/intra 1.0
+kspace_style pppm/samqeq 1.0e-6
+kspace_modify gewald 0.30
+neighbor 2.0 bin
+fix chg all qeq/sam 1 0.0 10.0 1.0e-6 da.param
+fix_modify chg aspc 2
+run 0
+variable peval equal pe
+print "${peval}" file pe.txt screen no
+write_dump all custom charges.dump id type q modify sort id format line "%d %d %.12g"

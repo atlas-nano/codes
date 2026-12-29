@@ -17,7 +17,7 @@
    implementation to keep in sync.
 
    UNITS: slater_jraw returns the RAW value in 1/Angstrom (same convention as
-   the cbrt/erf shielded kernels) -- the caller multiplies by
+   the existing cbrt/erf shielded kernels) -- the caller multiplies by
    force->qqrd2e to get energy in the deck's native units (eV in metal, kcal/mol
    in real). zeta is a length^-1 (1/Angstrom) -- NO ev_scale involved.
 -------------------------------------------------------------------------*/

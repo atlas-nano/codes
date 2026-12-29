@@ -1,10 +1,20 @@
 # slab_ewald3dc — validation notes
 
-Pins the EW3DC (Yeh–Berkowitz) slab correction in `src/pppm_samqeq.cpp` and the
-slab-aware recip_self calibration in `src/fix_qeq_sam_lr.cpp`.
+This case was added together with the EW3DC (Yeh–Berkowitz) slab-correction
+implementation in `src/pppm_samqeq.cpp` (+ the recip_self calibration
+correction in `src/fix_qeq_sam_lr.cpp`). Its reference output is in
+`golden/`, and `run_tests.sh slab_ewald3dc` compares against it. To regenerate
+the golden after a deliberate change:
 
-## Physics validation beyond bit-pinning (by hand)
-- **Solve↔force consistency:** run a longer NVE (e.g. 5–20 ps) of
+1. Rebuild LAMMPS with the `src/SAMQEQ` sources.
+2. Smoke-run the deck (must NOT error with
+   "pppm/samqeq does not support kspace_modify slab"; must produce
+   `charges.dump` and finite PE):
+   `cd tests && LMP=<lmp> ./run_tests.sh slab_ewald3dc`
+3. Re-golden it: `./run_tests.sh --update slab_ewald3dc`
+
+## Physics validation beyond bit-pinning (recommended once, by hand)
+- **Solve↔force consistency (the crux):** run a longer NVE (e.g. 5–20 ps) of
   this slab; total energy (pe + fix chg self-energy, `f_chg`) must not drift
   systematically. A drift that appears ONLY with `kspace_modify slab` on would
   indicate the compute_vector dipole term and PPPM::slabcorr() disagree.
@@ -16,9 +26,11 @@ slab-aware recip_self calibration in `src/fix_qeq_sam_lr.cpp`.
 - **Symmetry:** for a config mirror-symmetric about the slab midplane, M_z of
   the solved charges should be ~0 and the slabcorr energy ~0; f_z on mirror
   atom pairs should be equal/opposite.
-- **Calibration:** with `kspace_modify slab` the log line
+- **Calibration hygiene:** with `kspace_modify slab` the log line
   `samqeq: calibrated grid reciprocal self-term recip_self=...` should be close
   (~few 0.01 eV/e) to the value of the same system without slab in the
   vacuum-extended box; the (2π/V)(z_A−z_B)² probe contamination is subtracted
-  analytically in calibrate_recip_self. Without that subtraction recip_self
-  shifts by exactly that amount and the QEq diagonal goes off-eta.
+  analytically in calibrate_recip_self — if that subtraction regresses,
+  recip_self shifts by exactly that amount and the QEq diagonal goes off-eta.
+
+The golden is checked in and the suite case passes; the checks above are by hand.

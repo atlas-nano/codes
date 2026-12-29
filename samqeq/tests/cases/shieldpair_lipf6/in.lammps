@@ -1,0 +1,51 @@
+# regression: per-type-pair PQEq shielding radius override (`fix_modify shieldpair`, option A of
+# ). LiPF6/CH3F box, gated Ewald, Li ION-state row,
+# precond ilu. Li-P (8,6) R=0.50 A and Li-F (8,7) R=0.45 A replace the combination-rule radii
+# (rule: Li-P sqrt((0.30^2+1.953^2)/2)=1.397, Li-F 0.910). The fix pushes the table into pair coul/shield/intra;
+# charges AND pe are golden'd so both the solve and the pair energy are covered.
+
+units           metal
+atom_style      full
+boundary        p p p
+bond_style      harmonic
+angle_style     harmonic
+pair_style      hybrid/overlay coul/long 12.0 coul/shield/intra 12.0 all gaussian morse 12.0
+read_data lipf6_final.data.gz
+special_bonds   lj 0.0 0.0 0.5 coul 1.0e-8 1.0e-8 1.0
+include         paircoeff_lipf6.inc
+include         coeffs.inc
+pair_coeff      * * coul/long
+kspace_style    pppm/samqeq 1.0e-5
+kspace_modify   gewald 0.30
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+group           qall type 1:8
+group           gan  type 6:7
+group           gli  type 8
+group           gsolv type 1:5
+fix             q qall qeq/sam 1 0.0 12.0 1.0e-5 shieldpair.param
+fix_modify q shield gaussian
+fix_modify q precond ilu
+fix_modify      q recip_probes 16
+fix_modify      q energy yes
+fix_modify      q eselfref qs
+
+compute         cqa gan property/atom q
+compute         cqli gli property/atom q
+compute         cqs gsolv property/atom q
+compute         cq  all property/atom q
+compute         qan  gan   reduce sum c_cqa
+compute         qli  gli   reduce sum c_cqli
+compute         qsol gsolv reduce sum c_cqs
+compute         qtot all   reduce sum c_cq
+thermo_style    custom step temp pe c_qtot c_qan c_qli c_qsol
+timestep        0.0005
+fix             intg all nvt temp 293.0 293.0 0.1
+fix_modify q shieldpair 8 6 0.50
+fix_modify q shieldpair 8 7 0.45
+thermo 1
+variable peval equal pe
+run 0
+print "${peval}" file pe.txt screen no
+write_dump all custom charges.dump id type q modify sort id format line "%d %d %.12g"
+

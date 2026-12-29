@@ -23,7 +23,7 @@ Other exclusions are allowed; fix gcmc/widom/charge-regulation rely on an intern
 
 **You do not need `kspace_modify gewald`.** The fix takes the Ewald split from the kspace style at setup
 (`lr_alpha = force->kspace->g_ewald`), so the solve and the forces use the same split by construction. The param
-header's **first** field is `gamma_align`, which no solve path uses (it must be positive); `gewald` does not appear in the param
+header's **first** field is `gamma_align`, the gate width of the gated routes (`lr_ewald 0` and `3`, guide 03; it must be positive); `gewald` does not appear in the param
 file at all. Setting `kspace_modify gewald` explicitly is legal and pins the split, but nothing has to match.
 
 **The mesh follows the solved charges.** PPPM sizes its mesh at `run` start from the charges present then, and its
@@ -53,6 +53,8 @@ sensibly. Read the sixth field of your param file before you write the pair styl
   keyword to `all` so *every* pair is shielded in both the solve and the forces (force/solve consistency — this
   is what makes NVE conserve energy and prevents the bare-1/r close-contact collapse near a charged solute/ion).
 - **`lr_ewald=1`** (intra-shield / inter-bare): a near-critical variant, NVT-only.
+- **`lr_ewald=3`** (gated Ewald): the `lr_ewald=2` operator plus the inter-fragment charge-transfer gate,
+  solved as a saddle (BiCGStab). Pair scope `all`, as for 2. See guide [03](03_charge_transfer_gate.md).
 
 **Which one to pick.** `lr_ewald=2`'s all-pair shielding is **samQEq's own stabilizing
 choice** — correct for a water/electrolyte parameterized directly under it (the production path above). But
@@ -93,7 +95,7 @@ and errors at startup if they disagree:
 | PQEq λ | `lambda <val>` | `fix_modify <id> shield gaussian <lambda>` |
 | Slater 2s flags | `2s <type>...` | `fix_modify <id> shield slater 2s <type>...` |
 | range | `<cut>` | the fix's `swb` |
-| scope | `intra` or `all` | `lr_ewald` 1 or 2 (param-file header) |
+| scope | `intra` or `all` | `lr_ewald` 1, or 2 and 3 (param-file header) |
 | type-pair assignment | a `coul/shield/intra` `pair_coeff` for every type pair | every type pair in the param file |
 | kernel parameter | `pair_coeff i j coul/shield/intra <value>` | `sqrt(gamma_i*gamma_j)` (cbrt); per-type col 4 (gaussian/slater) |
 
@@ -225,7 +227,7 @@ Test case: `tests/cases/aspc_corrector`.
 Instead of solving the charges every step (Born–Oppenheimer), propagate them by an extended Lagrangian:
 
 ```
-fix_modify chg xl <q_mass> <q_tdamp> # e.g. 1.0e-3 0.1 ; requires lr_ewald>0
+fix_modify chg xl <q_mass> <q_tdamp> # e.g. 1.0e-3 0.1 ; requires lr_ewald 1 or 2 (refused on header lr_ewald 3 and with bondsoft)
 fix_modify chg spikeguard 2.0 10.0 # optional: soft cap on |q| spikes
 ```
 
@@ -280,7 +282,7 @@ The gas path (`lr_ewald 0`) always solves at a boundary.
 The solve prints `samqeq SOLVER-DIAG step N: CG <k> iters ...` every 200 steps (tagged `[warm]` when warm-start is
 on) — watch the iteration count to see the solver cost and confirm warm-start is helping.
 
-The saddle path (`lr_ewald 0` and `bondsoft`) prints `samqeq SOLVER-DIAG step N: saddle-BiCGStab <k> matvecs,
+The saddle path (`lr_ewald 0`, `lr_ewald 3` and `bondsoft`) prints `samqeq SOLVER-DIAG step N: saddle-BiCGStab <k> matvecs,
 resid/b=…, nonconv=…, rr=… rec=…` (`saddle-MINRES` without the `rr`/`rec` tail). `resid/b` is the true relative
 residual of the returned charges; `nonconv` counts uncapped solves returned above the tolerance; `rr` counts residual
 replacements and `rec` is the recurrence residual at the last converged exit. BiCGStab stops at `saddlestop`×tolerance

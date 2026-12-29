@@ -1,0 +1,6 @@
+# bonded copy of the cell (bonds through the periodic faces): the same census on topology edges.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc exclude = COMPONENT (default): 1 finite molecule(s) (12 atoms) drop their WHOLE molecule from each own site's eta_loc cluster; 3 extended network(s) (720 atoms) keep hops 1..3; 0 single-atom fragment(s), 0 atom(s) with molecule id 0 (no edges). Edges = TOPOLOGY
+variable DATA index data.bzgr_b
+variable BONDED index 1
+include body.inc

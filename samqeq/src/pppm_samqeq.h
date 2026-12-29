@@ -25,7 +25,7 @@
    PPPM::slabcorr(), and the SAME dipole term added analytically to the
    per-atom potential in compute_vector so fix qeq/sam's charge solve stays
    consistent with the forces. Wire corrections, slab nozforce (slabflag==2),
-   the ELECTRODE package's matrix methods, and group/group interactions are
+   electrode matrix methods, and group/group interactions are
    intentionally NOT ported.
 -------------------------------------------------------------------------*/
 
@@ -77,11 +77,18 @@ class PPPMSamqeq : public PPPM, public SamqeqKspace {
   // Position-independent => ZERO force impact (dynamics unaffected); this corrects the reported energy only.
   void compute(int eflag, int vflag) override;
 
-  // Exact per-atom grid self-coefficient (see samqeq_kspace.h). Kernel table rebuilt when the grid
+  // exact per-atom grid self-coefficient (see samqeq_kspace.h). Kernel table rebuilt when the grid
   // signature {nx,ny,nz,g_ewald,box} changes (one backward FFT); per atom ~ (2P-1)^3 flops.
   bool compute_self_peratom(double *out, int grpbit) override;
   double self_image_term() const override { return self_xi; }
+  double greensfn_min() const override;   // min_k greensfn (>= 0 <=> the reciprocal operator is PSD); collective
   bool resize_mesh_from_charges(int *od, int *nd) override;   // see samqeq_kspace.h
+  bool mesh_resizable() const override { return !gridflag; }   // (same test resize_mesh_from_charges opens with)
+  bool gewald_pinned() const override { return gewaldflag != 0; }   // (see samqeq_kspace.h)
+  // Reciprocal force/energy/virial of an arbitrary charge vector c (contract in samqeq_kspace.h).
+  // Runs the stock make_rho -> poisson -> fieldforce chain on c (atom->q pointer-swapped for the call, restored) with the
+  // class accumulators saved and restored; energy/virial partials returned, not stored. ik and ad schemes both supported.
+  bool delta_force(const double *c, double scale, double *e, double *vir) override;
 
  protected:
   FFT_SCALAR ***electrolyte_density_brick;    // source-group density on the 3d brick grid
@@ -92,13 +99,22 @@ class PPPMSamqeq : public PPPM, public SamqeqKspace {
   void allocate_peratom() override;    // like PPPM but u_brick is owned by allocate(), not here
   void deallocate_peratom() override;
 
+  // stock PPPM::fieldforce_ad (a) phases the self-force correction on ABSOLUTE x, not x-boxlo (force
+  // depends on boxlo mod h; breaks translation invariance and Newton 3), and (b) scales ekz and the z phase by
+  // nz/zprd, not nz/zprd_slab (z recip force x slab_volfactor under kspace_modify slab). Both fixed here.
+  void fieldforce_ad() override;
+
+  // (contract in samqeq_kspace.h): rewind the once-per-step map gate so the next
+  // start_compute() re-grows part2grid and re-runs particle_map() — required after the compound
+  // move's mid-step exchange/borders. Never rewinds a "needs setup" (-1) state.
+  void invalidate_particle_map() override;
 
  private:
   int compute_step;    // last timestep particle_map was refreshed (-1 = needs setup)
   void start_compute();
   void make_rho_in_brick(int source_grpbit, FFT_SCALAR ***scratch_brick, bool invert_source);
   void project_psi(double *vec, int sensor_grpbit);
-  // Real-space grid kernel Kr(D) for |D| <= order-1 in each direction ((2P-1)^3 values, replicated)
+  // real-space grid kernel Kr(D) for |D| <= order-1 in each direction ((2P-1)^3 values, replicated)
   std::vector<double> self_kern;
   int self_kern_nx = -1, self_kern_ny = -1, self_kern_nz = -1;
   double self_kern_gewald = 0.0, self_kern_prd[3] = {0.0, 0.0, 0.0};

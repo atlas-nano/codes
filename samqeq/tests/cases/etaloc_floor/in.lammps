@@ -1,0 +1,38 @@
+# etaloc floor: the etaloc_force_cluster probe under
+# `etaloc floor 0.6 band 0.1`, with molecule IDs 1-4 -> mol 1 (the square), 5 -> 0, 6 -> 3, 7 -> 2.
+# The square (raw eta_scr at ELOC_MIN under these IDs, per the prototype; 0.17-0.19 when all seven share mol 1)
+# sits on the PLATEAU (f_q = 0.6*5.172 = 3.1032, no etaloc force). Atom 7 is a single-atom fragment -> EXEMPT, so
+# it keeps its raw 8.523102 (it would be 8.548353 floored). Atoms 5/6 are isolated (no cluster) and sit at eta0.
+# numpy prototype: f_q = 3.1032 x4, 5.172, 13.0,
+# 8.523102. The log reads `etaloc floor census step 0: 0 site(s) in the band ..., 4 on the plateau (per type: 1:4);
+# exempt: 0 excluded, 1 monatomic (per type: 2:1) of 5 sites with a cluster`.
+# The energy/force closure was checked by finite differences.
+units           metal
+atom_style      full
+boundary        p p p
+read_data       data.lmp
+special_bonds   lj/coul 1.0e-8 1.0e-8 1.0
+pair_style      hybrid/overlay lj/cut 10.0 coul/long 12.0 coul/shield/intra 12.0 all
+pair_coeff      1 1 lj/cut 0.05 2.60
+pair_coeff      1 2 lj/cut 0.05 2.60
+pair_coeff      2 2 lj/cut 0.05 2.80
+pair_coeff      * * coul/long
+pair_coeff      * * coul/shield/intra 0.5
+kspace_style    pppm/samqeq 1.0e-10
+kspace_modify   gewald 0.30
+neighbor        2.0 bin
+group           elec id 1 2 3 4
+group           far2 id 6
+fix             q all qeq/sam 1 0.0 12.0 1.0e-12 p.param
+fix_modify      q eselfref qs
+fix_modify q energy yes
+fix_modify q etaloc diagonal on
+fix_modify q etaloc floor 0.6 band 0.1
+fix_modify q recip_self peratom
+pair_modify table 0
+thermo_style    custom step pe f_q
+thermo_modify   format float %22.15g
+run             0
+write_dump      all custom charges.dump id type q fx fy fz f_q modify sort id format line "%d %d %.12g %.12g %.12g %.12g %.12g"
+variable        peval equal pe
+print           "${peval}" file pe.txt screen no

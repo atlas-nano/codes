@@ -1,18 +1,24 @@
-spcfq_xl_staircase — XL with the on-site staircase anharmonicity.
+spcfq_xl_staircase — XL completion regression case.
 
 Same 64-water SPC-FQ / rigid-molecule / XL setup as ../spcfq_xl/, but the O-type param
-line carries nonzero columns 8/9 (c3_type=2.0, c4_type=8.0 eV-units): the per-type
-IP-staircase on-site anharmonicity. Nonzero c3_type/c4_type enable lr_quartic at param
-load (fix_qeq_sam.cpp), which under `fix_modify xl` exercises:
+line carries nonzero columns 8/9 (c3_type=2.0, c4_type=8.0 eV-units): the Phase B
+per-type IP-staircase on-site anharmonicity. Nonzero c3_type/c4_type auto-enable
+lr_quartic at param load (fix_qeq_sam.cpp ~line 433), which under `fix_modify xl`
+exercises three XL fixes together:
 
-  - the staircase restoring force -dE/dq in xl_chargeforce() (fix_qeq_sam_xl.cpp), so XL
-    propagates staircase-carrying atoms on the correct PES;
-  - the quartic diagonal fill (apply_quartic_eta(), called from final_integrate
-    before xl_chargeforce/qeq_matvec), so the diagonal is current in XL mode whenever
-    lr_quartic is active.
+  - the staircase restoring force in xl_chargeforce() (fix_qeq_sam_xl.cpp) —
+    previously MISSING entirely for XL: the diagonal stiffened via
+    lr_quartic but no -dE/dq force was ever applied, so XL propagated staircase-carrying
+    atoms on the wrong PES.
+  - the eta_loc diagonal fill (apply_quartic_eta(), called from final_integrate
+    before xl_chargeforce/qeq_matvec) — previously eta_loc was left stale/uninitialized
+    in XL mode whenever lr_quartic was active.
+  - (the field gate is NOT exercised here: no `fix_modify quartic` group/gate is
+    set, so quartic_fld0=0 and compute_quartic_gate() is skipped — gate stays the
+    byte-identical no-op value 1.0. Covering the gate-recompute path needs a second,
+    ion-shell-bearing case; out of scope for this staircase-only regression.)
 
-The field gate is NOT exercised here: no `fix_modify quartic` group/gate is set, so
-quartic_fld0=0 and compute_quartic_gate() is skipped (gate = 1.0).
-
-The values (c3=2.0, c4=8.0) are large enough to visibly shift the O charge trajectory
-over the 10-step NVE run while staying well inside the stable/bounded XL regime.
+The golden/ directory holds the reference output; regenerate it only after a deliberate
+change (see tests/run_tests.sh --update). The values (c3=2.0, c4=8.0) were chosen to be
+large enough to visibly shift the O charge trajectory over the 10-step NVE run while
+staying well inside the stable/bounded XL regime (no near-crit blowup expected).

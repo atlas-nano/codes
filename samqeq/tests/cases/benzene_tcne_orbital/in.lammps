@@ -1,0 +1,32 @@
+# Bit-test: step-2 ORBITAL gate (fix_modify gateoverlap orbital) — Hückel frontier-amplitude-weighted
+# benzene(donor,mol1)/TCNE(acceptor,mol2) pi-stack: the gate consumes the per-type MOLECULAR frontier
+# levels (eHOMO/eLUMO) so cross_gap = Mulliken CT energy IP_D-EA_A. Exercises the gate_frontier branch.
+units metal
+atom_style full
+boundary p p p
+read_data data.bztcne
+pair_style hybrid/overlay lj/cut 12.0 coul/long 12.0 coul/shield/intra 5.0 all
+pair_coeff * * lj/cut 0.001 3.0
+pair_coeff * * coul/long
+# coul/shield/intra: 10 explicit pairs, gamma_ij = sqrt(gamma_i*gamma_j) from bztcne.param col 4 (= the solve).
+pair_coeff 1 1 coul/shield/intra 1.318
+pair_coeff 1 2 coul/shield/intra 1.88467769127774
+pair_coeff 1 3 coul/shield/intra 1.318
+pair_coeff 1 4 coul/shield/intra 1.35789616686991
+pair_coeff 2 2 coul/shield/intra 2.695
+pair_coeff 2 3 coul/shield/intra 1.88467769127774
+pair_coeff 2 4 coul/shield/intra 1.94172732380219
+pair_coeff 3 3 coul/shield/intra 1.318
+pair_coeff 3 4 coul/shield/intra 1.35789616686991
+pair_coeff 4 4 coul/shield/intra 1.399
+kspace_style pppm/samqeq 1.0e-6
+kspace_modify gewald 0.30
+neighbor 2.0 bin
+fix chg all qeq/sam 1 0.0 12.0 1.0e-6 bztcne.param
+fix_modify chg precond ilu
+fix_modify chg gatelevels frontier
+fix_modify chg gateoverlap orbital 1.0
+run 0
+variable peval equal pe
+print "${peval}" file pe.txt screen no
+write_dump all custom charges.dump id type q modify sort id format line "%d %d %.12g"

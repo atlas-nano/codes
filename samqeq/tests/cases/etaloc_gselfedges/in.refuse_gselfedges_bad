@@ -1,0 +1,4 @@
+# an unknown `etaloc gselfedges` mode is refused at parse time.
+# EXPECT: fix_modify etaloc gselfedges: unknown mode bogus (use on|off)
+variable GSE index bogus
+include body.inc

@@ -9,14 +9,14 @@
 # orientation from RanMars(seed + comm->me) (src/create_atoms.cpp:365), so an unpinned golden is a DIFFERENT geometry at
 # np 2. The data-file fixtures need no pin.
 #   spcfq_gas_ewald, ionfield_cl_water  3-atom groups (probe route on a tiny group)
-#   metal_slab_gself                    240-atom Au lattice, G2-window miss -> single-pair fallback under the default K=16
-#   shield_special00                    375-atom liquid water, G2-window miss -> single-pair fallback. Its extra arm
+#   metal_slab_gself                    240-atom Au lattice, probe-window miss -> single-pair fallback under the default K=16
+#   shield_special00                    375-atom liquid water, probe-window miss -> single-pair fallback. Its extra arm
 #                                       `nosort` (1x1x1, `atom_modify sort 0`) must match too: the pair may depend on
 #                                       neither decomposition nor sort order.
 # Usage: ./npinv.sh            LMP=/path/to/lmp ./npinv.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LMP="${LMP:-$HOME/codes/lammps/lammps-dev2/build/lmp_parallel}"
+LMP="${LMP:-$(command -v lmp || echo lmp)}"
 [ -x "$LMP" ] || { echo "ERROR: LAMMPS binary not found: $LMP" >&2; exit 2; }
 CASES="$HERE/../cases"; W="$(mktemp -d)"; fail=0
 declare -A GRID=( [1]="1 1 1" [2x]="2 1 1" [2z]="1 1 2" [4xy]="2 2 1" [4y]="1 4 1" [nosort]="1 1 1" )

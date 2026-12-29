@@ -1,0 +1,6 @@
+# the same at np 2 -- rank 0 prints exactly one NOTE.
+# NP: 2
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc envself solve: eta_loc ENVIRONMENT rows of gself type(s) carry the solve diagonal D = eta0 + E_self (eV/e^2): 1:21.420259
+variable ENVSELF string solve
+include body.inc

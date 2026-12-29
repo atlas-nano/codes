@@ -1,0 +1,5 @@
+# explicit `etaloc envself solve` (= the default) on the gself (type 1, w 0.50) deck => exactly one NOTE naming type 1 and D.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc envself solve: eta_loc ENVIRONMENT rows of gself type(s) carry the solve diagonal D = eta0 + E_self (eV/e^2): 1:21.420259 (eta0 5.172000 + E_self 16.248259); central rows and all other types keep eta0. First levels pass, step 0: 252 site(s),
+variable ENVSELF string solve
+include body.inc

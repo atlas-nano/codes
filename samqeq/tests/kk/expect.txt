@@ -1,8 +1,13 @@
 # <case> PASS <rtol> | REFUSED <error-substring> | XFAIL <why>
 aspc_corrector PASS 1e-9
+betaqeq_gated PASS 1e-9
 bondsoft_gas PASS 1e-9
+frontier_indefinite PASS 1e-9
+frontier_levels PASS 1e-9
 ionfield_cl_water PASS 1e-9
+metal_ilu PASS 1e-9
 metal_ilu_group PASS 1e-9
+selfenergy PASS 1e-9
 shield_special00 PASS 1e-9
 slab_ewald_sawtooth PASS 1e-9
 spcfq_gas_dsf PASS 1e-9
@@ -11,13 +16,30 @@ spcfq_liq_ewald PASS 1e-9
 spcfq_xl PASS 1e-9
 spcfq_xl_staircase PASS 1e-9
 tip4pfq_gas PASS 1e-9
-slater_gas_kernel PASS 1e-9
+da_gated_ewald PASS 1e-6
+da_gated_ewald_aspc PASS 1e-6
+saddle_ilu_fallback PASS 1e-6 1e-5
+interface_insulator PASS 1e-3
+interface_metal PASS 1e-3
 gself_cluster_energy PASS 1e-9
-recalib_on_grid_change PASS 1e-9
 second_run_molinv PASS 1e-9
+benzene_tcne_frontier PASS 2e-4 2e-3
+benzene_tcne_orbital PASS 2e-4 2e-3
+spcfq_gated_ewald PASS 2e-4 2e-3
 charge_solid_global REFUSED molecule-free (atom_style charge) systems are host-only
 metal_slab_gself REFUSED does not support kspace_modify slab
 slab_ewald3dc REFUSED does not support kspace_modify slab
+etaloc_floor REFUSED recip_self peratom is not supported by fix qeq/sam/kk
+etaloc_force_cluster REFUSED recip_self peratom is not supported by fix qeq/sam/kk
+etaloc_force_off_press REFUSED recip_self peratom is not supported by fix qeq/sam/kk
+etaloc_molcharge REFUSED recip_self peratom is not supported by fix qeq/sam/kk
+etaloc_molcharge_legacy REFUSED recip_self peratom is not supported by fix qeq/sam/kk
 recip_self_peratom REFUSED recip_self peratom is not supported by fix qeq/sam/kk
+shieldpair_lipf6 REFUSED fix_modify shieldpair is not supported on the Kokkos kernels
+slater_gas_kernel PASS 1e-9
+recalib_on_grid_change PASS 1e-9
 conductor_water_qeq REFUSED does not support kspace_modify slab
 conductor_water_samqeq REFUSED does not support kspace_modify slab
+etaloc_envself XFAIL refusals.sh decks only (no in.lammps; kk.sh skips the case)
+etaloc_exclude_hops XFAIL refusals.sh decks only (no in.lammps; kk.sh skips the case)
+etaloc_gselfedges XFAIL refusals.sh decks only (no in.lammps; kk.sh skips the case)

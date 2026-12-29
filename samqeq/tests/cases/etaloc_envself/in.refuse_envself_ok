@@ -1,0 +1,9 @@
+# positive control for the two refusals: both modes parse, repeated, with envdiag before and after.
+# EXPECT_OK
+variable ENVDIAG string bare
+variable ENVSELF string solve
+include body.inc
+fix_modify beq etaloc envself gas
+fix_modify beq etaloc envself solve
+fix_modify beq etaloc envdiag bare
+run 0

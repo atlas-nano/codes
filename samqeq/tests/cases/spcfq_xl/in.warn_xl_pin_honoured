@@ -1,7 +1,12 @@
-# WARNING PROBE (XL keeps a pinned recip_self): this case's deck with `fix_modify chg recip_self 0.42`, about 10%
-# off the value this deck calibrates (0.382). The XL step uses the same guard as the BO solve, so the pin is never
-# re-measured and no 'moved ... across a mesh change' recalibration warning appears.
+# a deck-PINNED recip_self must survive the legacy XL path. Previously fix_qeq_sam_xl.cpp re-calibrated on
+# `!lr_calibrated || grid_changed()` with no pin test; a pin never records a grid signature, so the first XL step saw a
+# 'mesh change' -1x-1x-1 -> NxNxN and silently replaced the pin (BO and XL then ran different operators). The pin below
+# is +9.9 % off this deck's measured 0.38207, so the pre-fix binary prints the 'moved ... across a mesh change' warning.
 # EXPECT_NOWARN: samqeq: grid reciprocal self-term moved
+# Bit-test: extended-Lagrangian charge dynamics. Short NVE run with the
+# charges as dynamic DOF (fix_modify chg xl), exercising initial_integrate /
+# final_integrate / xl_chargeforce / the qeq_matvec operator over several steps.
+# np=1 + fixed velocity seed => deterministic; locks the XL propagation path.
 units           metal
 atom_style      full
 boundary        p p p
@@ -26,8 +31,8 @@ neighbor        2.0 bin
 velocity        all create 298.0 12345 mom yes rot yes
 timestep        0.0005
 fix             chg fq qeq/sam 1 0.0 10.0 1.0e-5 spcfq_expt.param
-fix_modify      chg recip_self 0.42
 fix_modify      chg xl 5.0e-5 0.5
+fix_modify      chg recip_self 0.42
 fix             integ all rigid/nve/small molecule
 run             10
 variable        peval equal pe

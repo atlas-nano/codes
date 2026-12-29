@@ -1,0 +1,33 @@
+# the setup re-size repeats the setup solve on the re-sized mesh, and the repeat re-calibrates
+# recip_self there while lr_calibrated was still set from the discarded coarse pass -- so finish_recip_self's cross-mesh
+# continuity check compared the two and WARNED above 2 % on exactly the cold-start decks the re-size targets.
+# This is charge_solid_global (q = 0 start, 125 atoms) at g_ewald 0.45, order 3, LEGACY single-pair route (recip_probes 0):
+# PPPM sizes 5^3 from the q = 0 start, the solved charges need 24^3, recip_self 0.51618 -> 0.49976 raw (3.18 %).
+# (The golden deck itself, g 0.35 / order 5 / K = 16, moves 1.68 % 4^3 -> 9^3: under 2 %, silent on every binary.)
+# On an earlier build (before the fix): `WARNING: samqeq: grid reciprocal self-term moved 3.18% on
+# re-calibration across a mesh change 5x5x5 -> 24x24x24 (0.51618 -> 0.49976 raw; ...)` -> this probe FAILS.
+# Fixed: the re-size line still prints, the warning does not.
+# EXPECT_NOWARN: samqeq: grid reciprocal self-term moved
+# EXPECT_LOG: samqeq: PPPM mesh 5x5x5 was sized from the run-start charges and misses the kspace accuracy for the solved charges -- re-sized to 24x24x24
+# EXPECT_LOG_COUNT: 2 samqeq: calibrated grid reciprocal self-term
+units           metal
+atom_style      charge
+boundary        p p p
+lattice         sc 2.2
+region          box block 0 5 0 5 0 5
+create_box      2 box
+create_atoms    1 box
+region          lower block 0 5 0 5 0 2.49
+set             region lower type 2
+mass            * 12.0
+set             group all charge 0.0
+pair_style      hybrid/overlay lj/cut 5.0 coul/long 5.0
+pair_coeff      * * lj/cut 0.01 2.2
+pair_coeff      * * coul/long
+kspace_style    pppm/samqeq 1.0e-6
+kspace_modify   gewald 0.45 order 3
+neighbor        1.0 bin
+fix             chg all qeq/sam 1 0.0 5.0 1.0e-8 solid.param
+fix_modify      chg recip_probes 0
+run             0
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"

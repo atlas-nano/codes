@@ -1,0 +1,8 @@
+# Golden case for `compute samqeq/frontier`. METAL units => chi/eta are eV directly
+# (ev_scale = 1.0), so the golden numbers are human-checkable against the analytic prediction
+# in in.lammps. Values are the Rappe qeq.mst.par O / H / Li rows.
+# header: gamma_align kappa_bond r_ov r_loc   (lr_ewald omitted => 0, short-range solve)
+0.30  10.0  2.0  3.5
+1  8.7410  13.3640  1.11  0.0  -7.0  3.0
+2  4.5280  12.9841  1.11  0.0  -7.0  3.0
+3  3.0049   4.7737  1.11  0.0  -7.0  3.0

@@ -1,8 +1,10 @@
-# gself: 7-atom cluster (types 1 = Au-like, 2 = O-like), pppm/samqeq, `gself on width 0.50 types 1`.
-# pe.txt pins the reported pe of two arms:
-#   A  plain gself                  pe carries 1/2 E_self Sum s^2 over type 1 (compute_scalar)
-#   C  gself + quartic on atom 6    the quartic diagonal is seeded from the chemical eta, so E_self enters once
-# charges.dump pins arm C's charges and forces.
+# gself reported energy + quartic-seed regression.
+# 7-atom cluster (types 1 = Au-like, 2 = O-like), Route B pppm/samqeq, `gself on width 0.50 types 1`.
+# Pins, in pe.txt, the reported pe of two arms that the fix changed:
+#   A  plain gself                         pe now carries 1/2 E_self Sum s^2 over type 1 (compute_scalar)
+#   C  gself + quartic on atom 6           the SOLVE had 2*E_self on type 1 (apply_quartic_eta seed)
+# and, in charges.dump, arm C's charges and forces (the solve-side change). Before the fix the far-atom
+# finite-difference error -dpe/dx - F was 1.5e-2 / 1.3e-2 eV/A on these arms (fd_gate_gself.py).
 units           metal
 atom_style      full
 boundary        p p p

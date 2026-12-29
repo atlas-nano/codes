@@ -1,0 +1,41 @@
+# CONTROL for in.refuse_etacache (tests/refusals.sh): `etacache yes` with `etaloc force off` -- the way out the
+# refusal names -- must run (rc 0, charges.dump written).
+# EXPECT_OK
+# etaloc position force: -1/2 s^2 d eta_scr/dR, default on. Probe cluster of
+# a finite-difference probe (atoms 1-4 a screened square, 7 above it, 5/6 isolated), `etaloc diagonal on`,
+# clean-floor settings. charges.dump pins the FORCES (the force does not change q or pe): max|F_etaloc| 7.36 eV/A
+# under the default `etaloc taper interp` (6.76 under `taper bond`), equal to the numpy prototype to 5e-13 and
+# closing the energy-force FD residual to 1.0e-4 eV/A (finite differences). Re-baselined for the
+# interp default: sites 1-4 f_q 0.364 -> 0.179/0.168/0.191/0.175 (atoms 1 and 4 sit in each other's taper window).
+units           metal
+atom_style      full
+boundary        p p p
+read_data       data.lmp
+special_bonds   lj/coul 1.0e-8 1.0e-8 1.0
+pair_style      hybrid/overlay lj/cut 10.0 coul/long 12.0 coul/shield/intra 12.0 all
+pair_coeff      1 1 lj/cut 0.05 2.60
+pair_coeff      1 2 lj/cut 0.05 2.60
+pair_coeff      2 2 lj/cut 0.05 2.80
+pair_coeff      * * coul/long
+pair_coeff      * * coul/shield/intra 0.5
+kspace_style    pppm/samqeq 1.0e-10
+kspace_modify   gewald 0.30
+neighbor        2.0 bin
+group           elec id 1 2 3 4
+group           far2 id 6
+fix             q all qeq/sam 1 0.0 12.0 1.0e-12 p.param
+fix_modify      q eselfref qs
+fix_modify q energy yes
+fix_modify q etaloc diagonal on
+# pins the UN-floored force (the square sits at 0.035 eta0, far below the default floor); see etaloc_floor
+fix_modify q etaloc floor off
+fix_modify q recip_self peratom
+pair_modify table 0
+thermo_style    custom step pe f_q
+thermo_modify   format float %22.15g
+fix_modify q etacache yes
+fix_modify q etaloc force off
+run             0
+write_dump      all custom charges.dump id type q fx fy fz f_q modify sort id format line "%d %d %.12g %.12g %.12g %.12g %.12g"
+variable        peval equal pe
+print           "${peval}" file pe.txt screen no

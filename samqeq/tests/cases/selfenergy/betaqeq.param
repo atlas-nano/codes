@@ -1,0 +1,29 @@
+# samQEq parameter file  (read by FixBetaQEq::pertype_parameters)
+# ---------------------------------------------------------------
+# Line 1 (header): gamma_align  kappa_bond  r_ov
+#   gamma_align = alignment-gate width gamma (eV). Metallicity knob:
+#                 small -> sharp resonance/metallic; large -> broad/insulating.
+#   kappa_bond  = fixed INTRA-fragment bond softness (covalent-bond response;
+#                 NOT alignment-gated). Larger -> softer intramolecular response (-> EEM/QEq limit).
+#   r_ov        = overlap length scale (Ang) for Omega(r)=exp(-(r/r_ov)^2), the X-matrix
+#                 prefactor. This is the BOND/contact scale, distinct from the long Coulomb
+#                 cutoff (cuthi/swb in the fix command). ~2 Ang typical.
+# Then one line per atom type:
+#   type  chi  eta  gamma  q0  eHOMO  eLUMO
+#   chi   = electronegativity (eV)            [= -(eHOMO+eLUMO)/2 if you prefer]
+#   eta   = on-site hardness (eV)             [~ half the atomic gap]
+#   gamma = Coulomb shielding (1/Ang-ish)     [inherited qeq/reaxff shielding]
+#   q0    = reference (formal/oxidation) charge (e). Neutral atom -> 0.
+#   eHOMO,eLUMO = FIXED per-type frontier levels (eV).  Gate cross-gap uses these.
+#                 (`fix_modify etaloc` replaces the gate width with per-atom LOCAL hardness.)
+# Comments (#) and blank lines are ignored. Units: metal (eV, Angstrom, e).
+
+# gamma_align  kappa_bond  r_ov
+  0.30         2.00        2.00
+
+# type   chi     eta    gamma    q0     eHOMO    eLUMO
+# NOTE: eta is the idempotential (~IP-EA, ~12-14 eV); it MUST exceed the shielded Coulomb
+# coupling at bonding distance or the QEq hardness matrix loses positive-definiteness and
+# charges run away (a standard QEq requirement that samQEq inherits).
+  1       8.50   14.00   0.50     0.0    -9.00    -1.00     # "O-like"
+  2       4.50   13.90   0.50     0.0   -13.60    -0.70     # "H-like"

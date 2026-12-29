@@ -1,0 +1,4 @@
+# an unknown mode is refused at parse.
+# EXPECT: fix_modify etaloc envself: unknown mode D (use gas|solve)
+variable ENVSELF string D
+include body.inc

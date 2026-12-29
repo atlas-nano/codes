@@ -1,0 +1,4 @@
+# a dangling `etaloc envself` (no mode) is refused.
+# EXPECT: Illegal fix_modify etaloc envself: use `etaloc envself gas|solve`
+include body.inc
+fix_modify beq etaloc envself

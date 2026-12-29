@@ -1,0 +1,30 @@
+# control: the same sort-on / sort-off pair as in.warn_peratom_nevery_sort, at nevery 1 -- every step
+# solves, so c_i is refilled by every solve prelude on every binary and the two legs agree to round-off (an earlier build
+# passes too). Post-fix it also pins that the refresh never runs when every step solves (no
+# extra cost on nevery-1 decks).
+# EXPECT_NOWARN: samqeq projected CG did not converge
+# EXPECT_LOG: PERATOM_SORT MATCH
+# EXPECT_LOG_COUNT: 0 PERATOM_SORT MISMATCH
+# EXPECT_LOG_COUNT: 0 samqeq: recip_self peratom refreshed WITHOUT a solve
+variable        nev  string 1
+variable        srt  string "0 0.0"
+variable        out  string peA.txt
+include         sortpair.inc
+clear
+variable        srt  string "1 0.2"
+variable        out  string peB.txt
+include         sortpair.inc
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"
+# ---- compare the two legs line by line (fix print's header line is a comment: file variables skip it) ----
+variable        mx   string 0.0
+variable        a    file peA.txt
+variable        b    file peB.txt
+variable        i    loop 21
+label           cmp
+variable        d    equal abs(v_a-v_b)
+if              "${d} > ${mx}" then "variable mx string ${d}"
+next            a
+next            b
+next            i
+jump            SELF cmp
+if              "${mx} < 1.0e-9" then "print 'PERATOM_SORT MATCH max|dpe| = ${mx} eV over 21 steps'" else "print 'PERATOM_SORT MISMATCH max|dpe| = ${mx} eV over 21 steps'"

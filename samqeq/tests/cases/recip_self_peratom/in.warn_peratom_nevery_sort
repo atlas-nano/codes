@@ -1,0 +1,36 @@
+# `recip_self peratom` with nevery > 1. The per-atom self coefficient c_i (lr_self_atom) is filled only by a
+# solve and is indexed by LOCAL atom (it does not migrate), but pppm/samqeq's E_long reads it on EVERY step. On a skipped
+# step after a reneighbor that re-orders the locals (atom sort here; exchange at np > 1), E_long paired c_i with another
+# atom's q_i. Energy only: c_i carries no force, so the trajectory is unaffected.
+# Self-verifying: two legs of sortpair.inc, nevery 2, reneighbor every step -- leg A with sorting OFF, leg B sorting
+# every step on a 0.2 A bin. Same trajectory to round-off, so pe must agree at every thermo step.
+# On an earlier build (before the fix) the skipped steps differ: this
+# probe FAILS (`PERATOM_SORT MISMATCH`). Post-fix (refresh_self_peratom_if_stale on the skip path): max |dpe| at the round-off
+# floor that the LIVE nevery-1 control in.warn_peratom_nevery1_sort measures (pre-fix: 4.5e-12 eV on the solved
+# steps of this deck), under 1e-9 eV.
+# EXPECT_NOWARN: samqeq projected CG did not converge
+# EXPECT_LOG: PERATOM_SORT MATCH
+# EXPECT_LOG_COUNT: 0 PERATOM_SORT MISMATCH
+# EXPECT_LOG: samqeq: recip_self peratom refreshed WITHOUT a solve at step 1
+variable        nev  string 2
+variable        srt  string "0 0.0"
+variable        out  string peA.txt
+include         sortpair.inc
+clear
+variable        srt  string "1 0.2"
+variable        out  string peB.txt
+include         sortpair.inc
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"
+# ---- compare the two legs line by line (fix print's header line is a comment: file variables skip it) ----
+variable        mx   string 0.0
+variable        a    file peA.txt
+variable        b    file peB.txt
+variable        i    loop 21
+label           cmp
+variable        d    equal abs(v_a-v_b)
+if              "${d} > ${mx}" then "variable mx string ${d}"
+next            a
+next            b
+next            i
+jump            SELF cmp
+if              "${mx} < 1.0e-9" then "print 'PERATOM_SORT MATCH max|dpe| = ${mx} eV over 21 steps'" else "print 'PERATOM_SORT MISMATCH max|dpe| = ${mx} eV over 21 steps'"

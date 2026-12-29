@@ -1,0 +1,34 @@
+# Bit-test: block-ILUT saddle preconditioner on a gated METAL interface.
+# Same geometry as interface_metal (a type-1 "molecule" atom 2 Å above a screening
+# slab, slab eta=0.5), but the charge solve uses the block-ILUT saddle preconditioner
+# (fix_modify precond ilu) instead of the diagonal Jacobi. The metal limit is exactly
+# where the diagonal preconditioner is ill-conditioned and the ILUT is needed; this
+# locks the ILUT result (serial == the centralized/replicated parallel factor at np=1).
+# np=1, single-point, tight tol so the golden is well-defined.
+units           metal
+atom_style      full
+boundary        f f f
+lattice         sc 1.5
+region          box block -20 20 -20 20 -5 30 units box
+create_box      2 box
+region          slab block -3 3 -3 3 -0.1 0.1 units box
+create_atoms    2 region slab
+create_atoms    1 single 0.0 0.0 2.0 units box
+mass            * 12.0
+group           sub  type 2
+group           mol  type 1
+set             group sub mol 2
+set             group mol mol 1
+set             group all charge 0.0
+pair_style      zero 14.0
+pair_coeff      * *
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check no
+fix             beq all qeq/sam 1 0.0 14.0 1.0e-10 iface_metal.param
+fix_modify      beq precond ilu
+compute         cq all property/atom q
+compute         qmol mol reduce sum c_cq
+variable        qm equal c_qmol
+run             0
+print           "${qm}" file pe.txt screen no
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"

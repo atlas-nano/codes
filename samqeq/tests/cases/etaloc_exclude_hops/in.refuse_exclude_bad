@@ -1,0 +1,4 @@
+# an unknown `etaloc exclude` mode is refused at parse time.
+# EXPECT: fix_modify etaloc exclude: unknown mode bogus (use component|hops)
+variable EXCL index bogus
+include body.inc

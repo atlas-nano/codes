@@ -1,5 +1,5 @@
-# REFUSAL PROBE: `fix_modify <id> aspc <n> <k>` with k outside 1..3 is refused at parse time (only k = 1..3 have
-# Kolafa predictor coefficients).
+# `fix_modify <id> aspc <n> <k>` with k outside 1..3 must be REFUSED at parse time. Previously the parser
+# admitted k=4 and aspc_setup silently clamped it to k=2 (`aspc 2 4` ran bit-identical to `aspc 2`).
 # EXPECT: order k must be 1, 2 or 3
 # Positive control: in.lammps in this directory (aspc 2 2) runs.
 units           metal

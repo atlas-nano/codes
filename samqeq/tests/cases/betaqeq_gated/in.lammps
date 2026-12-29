@@ -1,0 +1,30 @@
+# Bit-correctness: gated-X band-alignment saddle (mode beta) solved through the
+# inherited ACKS2 BiCGStab path (lr_ewald=0, lr_alpha=0). pair_style zero => pure
+# single-point charge equilibration. This pins the core-novelty solver that the
+# REAXFF-removal port must preserve byte-for-byte (the other cases only cover
+# the lr_ewald + DSF paths, NOT the BiCGStab saddle).
+units           metal
+atom_style      full
+boundary        p p p
+region          box block -15 15 -15 15 -15 15
+create_box      2 box
+create_atoms    1 single  0.0 0.0 0.0
+create_atoms    2 single  1.0 0.0 0.0
+create_atoms    1 single  2.3 0.0 0.0
+create_atoms    2 single  3.3 0.0 0.0
+mass            1 16.0
+mass            2 1.0
+group           mol1 id 1 2
+group           mol2 id 3 4
+set             group mol1 mol 1
+set             group mol2 mol 2
+set             group all charge 0.0
+pair_style      zero 12.0
+pair_coeff      * *
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check no
+fix             beq all qeq/sam 1 0.0 12.0 1.0e-8 betaqeq.param
+run             0
+variable        peval equal pe
+print           "${peval}" file pe.txt screen no
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"

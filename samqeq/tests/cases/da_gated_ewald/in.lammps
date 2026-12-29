@@ -1,0 +1,21 @@
+# Bit-test: GATED charge transfer under full Ewald (lr_ewald=3). A 3D-periodic donor-acceptor
+# model crystal (D=mol1/type1 low-chi, A=mol2/type2 high-chi) with the gate tuned OPEN (cross_gap=0).
+# Plain Ewald would force per-molecule neutrality (CT=0); the gated saddle transfers ~1.15 e D->A.
+units metal
+atom_style full
+boundary p p p
+read_data data.dacryst
+pair_style hybrid/overlay lj/cut 10.0 coul/long 10.0 coul/shield/intra 5.0 all
+pair_coeff 1 1 lj/cut 0.001 3.0
+pair_coeff 1 2 lj/cut 0.001 3.0
+pair_coeff 2 2 lj/cut 0.001 3.0
+pair_coeff * * coul/long
+pair_coeff * * coul/shield/intra 1.0
+kspace_style pppm/samqeq 1.0e-6
+kspace_modify gewald 0.30
+neighbor 2.0 bin
+fix chg all qeq/sam 1 0.0 10.0 1.0e-6 da.param
+run 0
+variable peval equal pe
+print "${peval}" file pe.txt screen no
+write_dump all custom charges.dump id type q modify sort id format line "%d %d %.12g"

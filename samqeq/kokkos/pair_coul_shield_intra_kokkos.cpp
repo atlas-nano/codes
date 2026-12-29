@@ -11,14 +11,17 @@
 #include "atom_kokkos.h"
 #include "atom_masks.h"
 #include "error.h"
+#include "fix.h"
 #include "force.h"
 #include "kokkos.h"
 #include "math_const.h"
 #include "memory_kokkos.h"
+#include "modify.h"
 #include "neigh_request.h"
 #include "neighbor.h"
 
 #include <cmath>
+#include <cstring>
 
 using namespace LAMMPS_NS;
 
@@ -134,7 +137,8 @@ void PairCoulShieldIntraKokkos<DeviceType>::compute(int eflag_in, int vflag_in)
 /* ----------------------------------------------------------------------
    fpair for the shield−bare correction, gated on the intra-molecular mask.
    cbrt (shield_gauss==SHIELD_CBRT, default): K (r·sh⁴ − factor_coul/r³) -- matches the CPU pair
-   exactly (only the −1/r term tracks factor_coul). pqeq (shield_gauss==SHIELD_GAUSSIAN):
+   exactly (factor_coul fix; byte-identical to pre-fix at factor_coul==1, the
+   only case in the CPU-only 24-case suite). pqeq (shield_gauss==SHIELD_GAUSSIAN):
    K[(erf(α_ij r) − factor_coul)/r³ − (2α_ij/√π)exp(−α_ij²r²)/r²], the exact
    device mirror of the CPU pair's PQEq branch in compute()/single() (α_ij
    precomputed per-type-pair on the HOST in init_one(), stored in
@@ -161,7 +165,7 @@ compute_fcoul(const KK_FLOAT& rsq, const int& i, const int&j, const int& itype,
     KK_FLOAT J, dJdr;
     slater_eval(itype, jtype, r, J, dJdr);
     const KK_FLOAT K = qqrd2e * qtmp * q(j);
-    // fpair = −(1/r)dE/dr, E = K(J − factor_coul/r) -> matches the CPU pair_coul_shield_intra.cpp.
+    // fpair = −(1/r)dE/dr, E = K(J − factor_coul/r) -> matches CPU pair_coul_shield_intra.cpp:117.
     return -K * (dJdr + factor_coul*r2inv) * rinv;
   }
 
@@ -181,15 +185,16 @@ compute_fcoul(const KK_FLOAT& rsq, const int& i, const int&j, const int& itype,
   const KK_FLOAT sh4 = sh*sh*sh*sh;
   const KK_FLOAT K = qqrd2e * qtmp * q(j);
   // fpair = −(1/r) dE/dr = K (r·sh⁴ − factor_coul/r³) -- ONLY the −1/r compensation term tracks
-  // factor_coul (matches the CPU pair's compute()/single(), pair_coul_shield_intra.cpp). Scaling the
-  // WHOLE bracket by factor_coul would agree with the CPU formula only at factor_coul==1, i.e. it would
-  // be wrong for fractional special_bonds coul weights on bonded intramolecular topology.
+  // factor_coul (matches the CPU pair's compute()/single(), pair_coul_shield_intra.cpp:135/410).
+  // This was `factor_coul * K * (r*sh4 - rinv*r2inv)`, which scaled the WHOLE bracket and agrees with
+  // the CPU formula only at factor_coul==1. Byte-identical at factor_coul==1; changes device forces only
+  // for fractional special_bonds coul weights on bonded intramolecular topology under -sf kk.
   return K * (r*sh4 - factor_coul*rinv*r2inv);
 }
 
 /* ----------------------------------------------------------------------
    ecoul for the shield−bare correction, gated on the mask.
-   cbrt: K (sh − factor_coul/r), matches CPU exactly. pqeq:
+   cbrt: K (sh − factor_coul/r) -- matches CPU exactly. pqeq:
    K(erf(α_ij r) − factor_coul)/r, the device mirror of the CPU pair's PQEq branch. slater:
    K(J − factor_coul/r), the device mirror of the CPU pair's SLATER branch.
 -------------------------------------------------------------------------*/
@@ -224,8 +229,8 @@ compute_ecoul(const KK_FLOAT& rsq, const int& i, const int&j, const int& itype,
   const KK_FLOAT g = (STACKPARAMS?m_params[itype][jtype].gamma:params(itype,jtype).gamma);
   const KK_FLOAT sh = 1.0/cbrt(rsq*r + 1.0/(g*g*g));
   const KK_FLOAT K = qqrd2e * qtmp * q(j);
-  // matches CPU E = K(sh - factor_coul/r) exactly (only the -1/r term tracks factor_coul, see
-  // compute_fcoul above).
+  // matches CPU E = K(sh - factor_coul/r) exactly; was
+  // `factor_coul * K * (sh - rinv)` (whole-bracket scaling, see compute_fcoul comment above).
   return K * (sh - factor_coul*rinv);
 }
 
@@ -262,11 +267,17 @@ void PairCoulShieldIntraKokkos<DeviceType>::init_style()
   // PairCoulShieldIntra::init_style() (re)builds slater_tabs (the CPU per-type-pair Slater J(r)
   // tables, see build_slater_tables()) when shield_gauss==SHIELD_SLATER -- MUST run before the
   // device-table upload below, which copies FROM slater_tabs.
+  // Drude shells (`fix drude`) are not supported, as on the host pair; refused here with the device style's name.
+  for (int ifx = 0; ifx < modify->nfix; ifx++)
+    if (strcmp(modify->fix[ifx]->style, "drude") == 0)
+      error->all(FLERR, "pair coul/shield/intra/kk does not support Drude shells "
+                        "(`fix drude`)");
   PairCoulShieldIntra::init_style();
 
-  // compute_fcoul/compute_ecoul implement all three shielding kernels: cbrt (default), PQEq
-  // Gaussian (shield_gauss==SHIELD_GAUSSIAN; params_coulshield::aij), and Slater
-  // (shield_gauss==SHIELD_SLATER; dense device table below + slater_eval()).
+  // compute_fcoul/compute_ecoul now implement all three shielding kernels: cbrt (default,
+  // untouched), PQEq Gaussian (shield_gauss==SHIELD_GAUSSIAN; params_coulshield::aij), and
+  // Slater (shield_gauss==SHIELD_SLATER; ported below -- dense device table +
+  // slater_eval(), mirroring the PQEq port).
   if (shield_gauss == SHIELD_SLATER) {
     const int nt = atom->ntypes;
     const int npts = slater_tabs.empty() ? 0 : slater_tabs[0].npts;

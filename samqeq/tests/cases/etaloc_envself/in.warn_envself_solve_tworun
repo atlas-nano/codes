@@ -1,0 +1,6 @@
+# two `run 0` => the NOTE prints once per run (init() refolds gself and etaloc_cap_reset_run resets the flag).
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 2 samqeq: NOTE etaloc envself solve: eta_loc ENVIRONMENT rows of gself type(s) carry the solve diagonal
+variable ENVSELF string solve
+variable NRUN string 2
+include body.inc

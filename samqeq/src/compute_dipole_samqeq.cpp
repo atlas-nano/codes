@@ -10,7 +10,7 @@
    Charges are the live atom->q solved by fix qeq/sam. Per-molecule dipoles
    use unwrapped coords and are origin-independent for neutral molecules
    (samQEq enforces per-molecule neutrality).
-   Molecule-ID 0 (the pooled non-molecular fragment -- bare ions, electrode atoms in atom_style
+   Molecule-ID 0 (the pooled non-molecular fragment -- bare ions, metal atoms in atom_style
    full/molecular with no real bond topology) is EXCLUDED from the per-molecule mean |dipole| (scalar,
    vector[4]) -- lumping unrelated atoms into one fake "molecule" gives an arbitrary-origin, physically
    meaningless number. It still contributes to the system TOTAL dipole (vector[0-3]). Any molecule
@@ -29,7 +29,7 @@
 #include <cmath>
 #include <cstring>
 
-// Molecule-ID 0 pools every non-molecular atom (bare ions, electrode atoms in atom_style full/molecular
+// Molecule-ID 0 pools every non-molecular atom (bare ions, metal atoms in atom_style full/molecular
 // with no real bond topology) into one fake "molecule". Its "dipole" is an artifact of that pooling -- an
 // arbitrary-origin sum over physically unrelated atoms -- so it must not pollute the headline mean-|dipole|
 // scalar. Also: a molecule (any molecule id, incl. the mol-0 pool) that carries a nonzero net charge has an

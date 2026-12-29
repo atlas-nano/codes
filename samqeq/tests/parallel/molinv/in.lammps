@@ -5,7 +5,7 @@
 #      seeds molecule orientations with seed+comm->me and numbers atoms rank by rank, so a created
 #      configuration depends on np and a per-atom np-N vs np-1 charge comparison is meaningless.
 #   2. processors ${px} ${py} ${pz} and a y,z extent knob ${vyz}: with 2 2 1 / 2 2 2 the x split stays at
-#      Lx/2 and the dense/stream payload is shared by symmetric y(,z) halves, so the log's Nlocal/Nghost
+#      Lx/2 and the dense/stream payload is shared by symmetric y(z) halves, so the log's Nlocal/Nghost
 #      max is the dense-rank total and vyz tunes it to sit just under a 16384 multiple at np4/np8.
 #   3. charge dumps at step 0 (after `run 0`) and at the end, and a PE thermo column, for the comparison.
 

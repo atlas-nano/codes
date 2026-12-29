@@ -17,7 +17,7 @@
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LMP="${LMP:-$HOME/codes/lammps/lammps-dev2/build/lmp_parallel}"
+LMP="${LMP:-$(command -v lmp || echo lmp)}"
 NP="${NP:-1}"            # keep at 1: MPI reductions are not bit-identical across proc counts
 RTOL="${RTOL:-1e-9}"
 ATOL="${ATOL:-1e-12}"

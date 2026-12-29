@@ -1,0 +1,6 @@
+# `etaloc gselfedges on` restores the earlier edge set: no NOTE, 201 finite components (200 site-parent pairs + benzene).
+# EXPECT_NOWARN: samqeq: etaloc gselfedges
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc gselfedges
+# EXPECT_LOG: samqeq: NOTE etaloc exclude = COMPONENT (default): 201 finite molecule(s) (412 atoms)
+variable GSE index on
+include body.inc

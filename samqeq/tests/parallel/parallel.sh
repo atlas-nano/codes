@@ -17,7 +17,7 @@
 #         LMP=/path/to/lmp TMO=1200 ./parallel.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LMP="${LMP:-$HOME/codes/lammps/lammps-dev2/build/lmp_parallel}"
+LMP="${LMP:-$(command -v lmp || echo lmp)}"
 TMO="${TMO:-900}"
 [ -x "$LMP" ] || { echo "ERROR: LAMMPS binary not found: $LMP" >&2; exit 2; }
 D="$HERE/molinv"; W="$(mktemp -d)"; cp "$D"/in.lammps "$D"/spcfq.mol "$D"/spcfq_expt.param "$D"/cfg_yz10.data "$W"/

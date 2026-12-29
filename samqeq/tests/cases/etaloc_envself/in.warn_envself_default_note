@@ -1,0 +1,6 @@
+# NO keyword on a gself deck => the default `envself solve` prints exactly one NOTE (every one of the 252 sites has an
+# Au atom on an environment row of its cluster).
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 1 samqeq: NOTE etaloc envself solve: eta_loc ENVIRONMENT rows of gself type(s) carry the solve diagonal D = eta0 + E_self (eV/e^2): 1:21.420259 (eta0 5.172000 + E_self 16.248259); central rows and all other types keep eta0. First levels pass, step 0: 252 site(s),
+# EXPECT_LOG_RE: ^samqeq: NOTE etaloc envself solve: .* step 0: 252 site\(s\), [0-9]+ environment row\(s\) \(`fix_modify beq etaloc envself gas` restores the earlier gas-eta block\)$
+include body.inc

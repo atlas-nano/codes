@@ -52,19 +52,20 @@ class PairCoulShieldIntra : public Pair {
   int    iondamp_active() const { return iondamp_on; }
   double iondamp_bget(int i, int j) const { return iondamp_b ? iondamp_b[i][j] : 0.0; }
   int    iondamp_nget(int i, int j) const { return iondamp_n ? iondamp_n[i][j] : 4; }
-  // SHIELDING-KERNEL CONSISTENCY: read-only accessors for the four pair<->fix divergence channels,
-  // asserted in FixQEqSam::check_shield_consistency(). The pair style and the fix each select the
-  // shielding kernel INDEPENDENTLY; a split means the forces integrate one kernel while the charge
-  // solve equilibrates against another, which breaks energy conservation.
+  // SHIELDING-KERNEL CONSISTENCY:
+  // read-only accessors for the four remaining pair<->fix divergence channels, asserted in
+  // FixQEqSam::check_shield_consistency(). The pair style and the fix each select the shielding
+  // kernel INDEPENDENTLY and nothing compared them; a split means the forces integrate one kernel
+  // while the charge solve equilibrates against another (the melt-NVE-runaway bug family).
   double shield_cut_get() const    { return cut_global; }     // channel 1: range (vs the fix's swb)
   int    shield_mode_get() const   { return shield_gauss; }   // channel 2: cbrt|gaussian|slater
   double shield_lambda_get() const { return shield_lambda; }  // channel 3: PQEq lambda
   int    shield_is2s_get(int t) const { return is2s ? is2s[t] : 0; }   // channel 4: Slater 2s/1s per type
   int    shield_intra_only() const { return intra_only; }     // scope (intra|all), for the error message
-  // channel 6: the per-type-pair kernel parameter this style integrates (after init_one mixing). Meaningful only
-  // for pairs this sub-style is ASSIGNED to; the caller checks the hybrid map first.
+  // channel 6: the per-type-pair cbrt γ_ij this style integrates (after init_one mixing).
+  // Meaningful only for pairs this sub-style is ASSIGNED to; the caller checks the hybrid map first.
   double shield_gamma_get(int i, int j) const { return gamma ? gamma[i][j] : 0.0; }
-  // Per-type-pair PQEq Gaussian radius override, pushed by fix qeq/sam (single source of truth)
+  // option A: per-type-pair PQEq Gaussian radius override, pushed by fix qeq/sam (single source of truth)
   void   shield_rpair_set(int i, int j, double r);
   double shield_rpair_get(int i, int j) const { return shield_rpair ? shield_rpair[i][j] : 0.0; }
   inline double pqeq_aij(int itype, int jtype) const {
@@ -77,7 +78,8 @@ class PairCoulShieldIntra : public Pair {
  protected:
   double cut_global;
   int intra_only;        // 1 = correct intra-molecular pairs only (lr_ewald=1); 0 = all pairs (lr_ewald=2)
-  // shield_gauss: TRI-STATE kernel mode (see fix_qeq_sam.h for the fuller rationale -- this pair mirrors the fix's shielded_coulomb() so forces stay consistent with the solve).
+  // shield_gauss: TRI-STATE kernel mode (extended from the original 0/1 PQEq flag; see fix_qeq_sam.h for the
+  // fuller rationale -- this pair mirrors the fix's shielded_coulomb() so forces stay consistent with the solve).
   static constexpr int SHIELD_CBRT = 0, SHIELD_GAUSSIAN = 1, SHIELD_SLATER = 2;
   int shield_gauss;      // 0 = cbrt J_shield (default); 1 = PQEq Gaussian erf(α_ij r)/r; 2 = Slater J(r) (Rick)
   double shield_lambda;  // PQEq λ (Gaussian-overlap → shielding); α_i = λ/(2 Rc_i²), Rc = per-type diagonal gamma[i][i]
@@ -90,12 +92,12 @@ class PairCoulShieldIntra : public Pair {
   void build_slater_tables();
   // IONDAMP: Tang-Toennies-damped interionic kernel for
   // DESIGNATED type pairs -- E = K·(f_n(b r)·J(r) − factor_coul/r), mirroring the fix's damped
-  // shielded_coulomb() so pair forces/energy stay consistent with the solve (as for slater; the TT
+  // shielded_coulomb() so pair forces/energy stay consistent with the solve (the slater precedent; the TT
   // function is the shared samqeq_ttdamp.h -- one transcription). Settings keyword (repeatable):
   // `iondamp <typeI> <typeJ> <b> [<n>]` (wildcards ok; b 1/Angstrom; n = TT order 1..8, default 4).
   // Allocated at settings() time like is2s (independent of allocate()); NOT persisted in restarts
-  // (write_restart_settings' byte format is fixed) -- re-issue the pair_style line after read_restart.
-  // iondamp_on==0 (default) skips every iondamp code path.
+  // (write_restart_settings' byte format is frozen) -- re-issue the pair_style line after read_restart.
+  // iondamp_on==0 (default) skips every new code path => byte-identical.
   int      iondamp_on;   // 1 iff any type pair carries b>0
   double **iondamp_b;    // per-type-pair TT exponent b_ij (1/Å); 0 => pair undamped ((ntypes+1)^2, symmetric)
   int    **iondamp_n;    // per-type-pair TT order n (default 4)

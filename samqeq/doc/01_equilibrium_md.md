@@ -50,8 +50,12 @@ run 20000
   — no separate real-units param file convention, just scale the energy-dimensioned numbers by ×23.060549 if you
   want the same physical water (charge-dimensioned values like `q0` are unchanged). See the top-level README's
   *Units convention* section for the full policy.
-- **Charge equilibrates within each molecule.** Charge equilibrates only
-  inside each molecule ID (per-fragment neutrality). Different molecules cannot exchange net charge.
+- **Charge equilibrates within each molecule.** Charge equilibrates inside each molecule ID (per-fragment
+  neutrality). The header's `lr_ewald 0` selects the gas-phase saddle solve, which also carries the
+  alignment gate between molecules (guide [03](03_charge_transfer_gate.md)): the gate weight falls as
+  `γ/d²` with the cross gap `d`, which for two water molecules is of order 10 eV against `gamma_align` 0.30 eV, so
+  the inter-molecular transfer it admits is negligible. On `lr_ewald 1` or `2` (guide 02) there is no
+  inter-fragment channel and every molecule stays exactly neutral.
 - **`coul/shield/intra`** is the shielded Coulomb whose kernel matches the QEq solve's intramolecular term — use
   it (not bare `lj/cut/coul/cut`) so the pair forces are consistent with the solved charges and NVE conserves
   energy. Set its single coefficient to `√(γ_iγ_j)` (= the param `gamma`, 1.11 here).

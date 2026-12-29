@@ -1,6 +1,12 @@
-# WARNING PROBE (XL with `recip_self peratom`): this case's deck with the per-atom grid self term. The XL step refreshes
-# the per-atom array every step, as the BO solve does, so the run completes and writes charges.dump.
+# (b): `recip_self peratom` under the legacy XL path. Before the XL step never called
+# compute_self_peratom_now, so the per-atom self array the matvec reads was never filled on that path: the pre-fix
+# build SEGFAULTS on this deck. Fixed: refreshed every XL step like the BO path; XL-vs-BO charge gap after
+# 10 steps is then the same as with the scalar self-term (0.1438 vs 0.1441 e, ordinary XL lag in this deck).
 # EXPECT_NOWARN: samqeq: grid reciprocal self-term moved
+# Bit-test: extended-Lagrangian charge dynamics. Short NVE run with the
+# charges as dynamic DOF (fix_modify chg xl), exercising initial_integrate /
+# final_integrate / xl_chargeforce / the qeq_matvec operator over several steps.
+# np=1 + fixed velocity seed => deterministic; locks the XL propagation path.
 units           metal
 atom_style      full
 boundary        p p p
@@ -25,8 +31,8 @@ neighbor        2.0 bin
 velocity        all create 298.0 12345 mom yes rot yes
 timestep        0.0005
 fix             chg fq qeq/sam 1 0.0 10.0 1.0e-5 spcfq_expt.param
-fix_modify      chg recip_self peratom
 fix_modify      chg xl 5.0e-5 0.5
+fix_modify      chg recip_self peratom
 fix             integ all rigid/nve/small molecule
 run             10
 variable        peval equal pe

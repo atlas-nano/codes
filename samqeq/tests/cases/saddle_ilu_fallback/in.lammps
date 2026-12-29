@@ -1,0 +1,49 @@
+# regression: the ACKS2 saddle no-commit gate + ILU fallback.
+# Li-salt/CH3F box (3959 atoms), gated Ewald (lr_ewald=3), gamma_align 0.2, Li carries its ION-state levels
+# (chi 40.5, eta 70.2). Under the default DIAGONAL preconditioner BiCGStab exhausts 1000 matvecs (resid ~3);
+# before that iterate was COMMITTED (q_tot +0.08 e, PE +9956 eV). Now saddle_fallback retries once under
+# block-ILUT (+14 matvecs) and the charges below are the converged ones (identical to `precond ilu` from the
+# start, and to np=4). A change in these charges means the fallback path or the gated operator moved.
+
+units metal
+atom_style full
+boundary p p p
+bond_style harmonic
+angle_style harmonic
+pair_style hybrid/overlay coul/long 12.0 coul/shield/intra 12.0 all gaussian morse 12.0
+read_data electrolyte.data.gz
+special_bonds lj 0.0 0.0 0.5 coul 1.0e-8 1.0e-8 1.0
+include paircoeff.inc
+include coeffs.inc
+pair_coeff * * coul/long
+kspace_style pppm/samqeq 1.0e-5
+kspace_modify gewald 0.30
+neighbor 2.0 bin
+neigh_modify every 1 delay 0 check yes
+group qall type 1:11
+group gan type 6:10
+group gli type 11
+group gsolv type 1:5
+fix q qall qeq/sam 1 0.0 12.0 1.0e-5 saddle_fallback.param
+fix_modify q shield gaussian
+fix_modify q recip_probes 16
+fix_modify q energy yes
+fix_modify q eselfref qs
+
+compute cqa gan property/atom q
+compute cqli gli property/atom q
+compute cqs gsolv property/atom q
+compute cq all property/atom q
+compute qan gan reduce sum c_cqa
+compute qli gli reduce sum c_cqli
+compute qsol gsolv reduce sum c_cqs
+compute qtot all reduce sum c_cq
+thermo_style custom step temp pe c_qtot c_qan c_qli c_qsol
+timestep 0.0005
+fix intg all nvt temp 293.0 293.0 0.1
+thermo 1
+variable peval equal pe
+run 0
+print "${peval}" file pe.txt screen no
+write_dump all custom charges.dump id type q modify sort id format line "%d %d %.12g"
+

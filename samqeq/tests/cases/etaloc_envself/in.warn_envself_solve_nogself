@@ -1,0 +1,6 @@
+# explicit `etaloc envself solve` without gself => no NOTE at all (no environment row can carry D).
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc envself
+variable ENVSELF string solve
+variable GSELF string 0
+include body.inc

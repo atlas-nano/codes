@@ -1,0 +1,5 @@
+# explicit `etaloc envself gas` (= the default) on a gself deck => no new log text.
+# EXPECT_NOWARN: samqeq: r_loc
+# EXPECT_LOG_COUNT: 0 samqeq: NOTE etaloc envself
+variable ENVSELF string gas
+include body.inc

@@ -1,0 +1,32 @@
+# Bit-test: environment-renormalized local levels (Neaton). A single "molecule"
+# atom (type 1, mol 1) at z=2 Å above a polarizable slab (type 2, mol 2). With a
+# SCREENING metal slab (iface_metal: slab eta=0.5) the molecule's gap renormalizes
+# down -> the gate opens -> more inter-fragment CT than the INSULATING slab
+# (iface_ins: eta=10) at identical geometry. Locks compute_local_levels +
+# the gate's metal/insulator sensitivity. np=1, single-point.
+units           metal
+atom_style      full
+boundary        f f f
+lattice         sc 1.5
+region          box block -20 20 -20 20 -5 30 units box
+create_box      2 box
+region          slab block -3 3 -3 3 -0.1 0.1 units box
+create_atoms    2 region slab
+create_atoms    1 single 0.0 0.0 2.0 units box
+mass            * 12.0
+group           sub  type 2
+group           mol  type 1
+set             group sub mol 2
+set             group mol mol 1
+set             group all charge 0.0
+pair_style      zero 14.0
+pair_coeff      * *
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check no
+fix             beq all qeq/sam 1 0.0 14.0 1.0e-8 iface_metal.param
+compute         cq all property/atom q
+compute         qmol mol reduce sum c_cq
+variable        qm equal c_qmol
+run             0
+print           "${qm}" file pe.txt screen no
+write_dump      all custom charges.dump id type q modify sort id format line "%d %d %.12g"
