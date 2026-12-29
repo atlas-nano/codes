@@ -402,7 +402,8 @@ MPI rank, four threads give 1.23×; two MPI ranks give 1.80×, so MPI ranks rema
 
 ## Version and citation
 
-This is samQEq 1.1.0. Version 1.0.2 is archived at Zenodo, https://doi.org/10.5281/zenodo.23051745. If you use
+This is samQEq 1.1.0, archived at Zenodo, https://doi.org/10.5281/zenodo.25764278. Version 1.0.2 is archived at
+https://doi.org/10.5281/zenodo.23629400 and 1.0.1 at https://doi.org/10.5281/zenodo.23051745. If you use
 the package, please cite the record of the version you use and the accompanying paper: N. Solan, D. Sun and T. A. Pascal, "samQEq: universal charge equilibration
 for molecules and conductors", Computer Physics Communications (submitted).
 
